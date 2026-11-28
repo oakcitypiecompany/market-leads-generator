@@ -8,7 +8,8 @@ mkdirSync(DATA_DIR, { recursive: true });
 export const easternDay = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 export function openDb(path = DATA_DIR + 'leads.db') {
-  const db = new DatabaseSync(path);
+  // Waits instead of failing when another step (or the Mac app) has the file locked.
+  const db = new DatabaseSync(path, { timeout: 5000 });
   db.exec(`
     CREATE TABLE IF NOT EXISTS accounts (
       handle TEXT PRIMARY KEY,
@@ -26,7 +27,7 @@ export function openDb(path = DATA_DIR + 'leads.db') {
       is_video INTEGER NOT NULL,
       image_urls TEXT NOT NULL,          -- JSON array; video posts carry their thumbnail
       images TEXT NOT NULL DEFAULT '[]', -- JSON array of local file paths
-      status TEXT NOT NULL DEFAULT 'new', -- new | skipped | extracted | error
+      status TEXT NOT NULL DEFAULT 'new', -- new | skipped | extracted | error (retried) | failed (gave up)
       result TEXT                        -- extractor JSON
     );
   `);

@@ -41,7 +41,7 @@ npm run send                # post upcoming leads to the roundup (--dry-run to p
 | Step | Options |
 |---|---|
 | `fetch` | `--handle name` (one account, whatever its status), `--days 60` (look-back for new accounts), `--max N`, `--recent 7` (skip accounts checked in the last N days), `--headless`, `--debug` (save captured JSON to `data/debug/`) |
-| `extract` | `--retry` also reruns posts that errored |
+| `extract` | `--retry` also reruns posts that errored; a post that fails twice (timeout, or the model refuses it) is marked `failed` and not retried again |
 | `enrich` | `--all` includes past leads, `--redo` searches again |
 | `leads` | `--all` includes past leads |
 | `send` | `--dry-run` |
@@ -50,6 +50,13 @@ Keep fetches to about 50 accounts per session and space sessions a few hours apa
 asks for a login, shows a challenge or rate-limits, the run stops and saves its progress. Run
 `npm run login` if needed and fetch again later. Only one fetch can run at a time
 (`data/fetch.lock`).
+
+### Mac app
+
+`app/build.sh` builds **Market Leads.app** into `~/Applications`. It has one button per step (it runs
+the same scripts), shows each step's output, and every 5 seconds shows how many accounts are due
+and how many posts are waiting to be extracted or have errored. Send asks before posting and shows
+the `ROUNDUP_URL` it will use. The build saves the repo and `node` paths, so rebuild if either moves.
 
 ## How it works
 

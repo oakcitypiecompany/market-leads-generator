@@ -27,6 +27,8 @@ See README.md for what this does and how a run works.
   add a test in `test/group.test.ts` and compare `npm run leads` before and after.
 - `send.ts`'s payload must match `leadInputSchema` in the roundup repo
   (`../carolina-market-roundup/src/shared/schemas.ts`). Change both together.
+- `app/` is a SwiftUI front end that runs the npm steps' scripts with `node` and reads `data/leads.db`
+  read-only. Keep its step list in step with `package.json`; rebuild with `app/build.sh`.
 - Tests: `npm test` (and `--selftest` for the extractor).
 
 ## Environments

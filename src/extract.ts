@@ -13,10 +13,13 @@ const { values: args } = parseArgs({ options: { retry: { type: 'boolean', defaul
 const run = promisify(execFile);
 const db = openDb();
 const posts = db
-  .prepare(`SELECT shortcode, caption, taken_at, images FROM posts WHERE status IN (${args.retry ? "'new','error'" : "'new'"}) ORDER BY taken_at`)
-  .all() as { shortcode: string; caption: string; taken_at: number; images: string }[];
+  .prepare(`SELECT shortcode, caption, taken_at, images, result FROM posts WHERE status IN (${args.retry ? "'new','error'" : "'new'"}) ORDER BY taken_at`)
+  .all() as { shortcode: string; caption: string; taken_at: number; images: string; result: string | null }[];
+// Posts that keep timing out or that the model refuses (sensitive content) stop being retried.
+const MAX_ATTEMPTS = 2;
 const save = db.prepare(`UPDATE posts SET status = ?, result = ? WHERE shortcode = ?`);
 
+console.log(`${posts.length} posts to extract (each can take up to 2 minutes)`);
 let found = 0, skipped = 0, failed = 0;
 for (const [i, p] of posts.entries()) {
   const job = JSON.stringify({ caption: p.caption, postedAt: easternDay(p.taken_at), images: JSON.parse(p.images) });
@@ -32,8 +35,11 @@ for (const [i, p] of posts.entries()) {
   } catch (e: any) {
     failed++;
     const why = e.killed ? 'timed out after 2 minutes' : (e.stderr || e).toString().trim();
-    save.run('error', JSON.stringify({ error: why }), p.shortcode);
-    console.log(`[${i + 1}/${posts.length}] ${p.shortcode}: error ${why}`);
+    // Errors saved before attempts were counted have no count: treat them as one attempt.
+    const attempts = (p.result ? (JSON.parse(p.result).attempts ?? 1) : 0) + 1;
+    const status = attempts >= MAX_ATTEMPTS ? 'failed' : 'error';
+    save.run(status, JSON.stringify({ error: why, attempts }), p.shortcode);
+    console.log(`[${i + 1}/${posts.length}] ${p.shortcode}: error ${why}${status === 'failed' ? ` (attempt ${attempts}, no more retries)` : ''}`);
   }
 }
 console.log(`${posts.length} posts: ${found} events found, ${skipped} skipped, ${failed} errors`);
